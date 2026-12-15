@@ -1,3 +1,8 @@
 src/.idea/
 src/JsonRpcGateway/bin/
 src/JsonRpcGateway/obj/
+test/OrderService/.idea/
+test/OrderService/.vs/
+test/OrderService/OrderService/bin/
+test/OrderService/OrderService/obj/
+*.DotSettings.user
