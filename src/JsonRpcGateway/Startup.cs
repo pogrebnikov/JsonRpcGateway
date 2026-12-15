@@ -1,4 +1,5 @@
-﻿using JsonRpcGateway.Configuration;
+using JsonRpcGateway.Configuration;
+using JsonRpcGateway.Handlers;
 
 namespace JsonRpcGateway;
 
@@ -19,5 +20,6 @@ public class Startup
     {
         services.AddOptions();
         services.Configure<GatewayConfiguration>(_configuration.GetSection("Gateway"));
+        services.AddHttpClient(nameof(JsonRpcRequestHandler), client => { client.Timeout = TimeSpan.FromSeconds(30); });
     }
 }
