@@ -174,3 +174,23 @@ Recommended test coverage for the planned gateway includes:
 - [JSON-RPC 2.0 Specification](https://www.jsonrpc.org/specification)
 - [ASP.NET Core configuration](https://learn.microsoft.com/aspnet/core/fundamentals/configuration)
 - [HttpClientFactory in .NET](https://learn.microsoft.com/dotnet/core/extensions/httpclient-factory)
+
+## Run with Docker Compose
+
+The repository includes Dockerfiles for both applications and a Compose file at the repository root.
+
+Build the images and start both containers:
+
+```bash
+docker compose up --build
+```
+
+The gateway is published on `http://localhost:5000`. The OrderService is available to the gateway on the internal Compose network at `http://localhost:5001`.
+
+To stop the containers:
+
+```bash
+docker compose down
+```
+
+The Compose configuration overrides the first gateway destination (`Order.Create` and `Order.List`) to use the `order-service` container. Other configured destinations are unchanged and will require corresponding services if those methods are used.
