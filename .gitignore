@@ -6,3 +6,6 @@ test/OrderService/.vs/
 test/OrderService/OrderService/bin/
 test/OrderService/OrderService/obj/
 *.DotSettings.user
+test/IntegrationTests/.idea/
+test/IntegrationTests/IntegrationTests/bin/
+test/IntegrationTests/IntegrationTests/obj/
