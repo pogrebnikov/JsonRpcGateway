@@ -1,0 +1,26 @@
+services:
+  json-rpc-gateway:
+    build:
+      context: .
+      dockerfile: src/JsonRpcGateway/Dockerfile
+    container_name: json-rpc-gateway
+    depends_on:
+      - order-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5000
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  order-service:
+    build:
+      context: .
+      dockerfile: test/OrderService/OrderService/Dockerfile
+    container_name: order-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5001
+    ports:
+      - "5001:5001"
+    restart: unless-stopped
