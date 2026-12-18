@@ -6,6 +6,7 @@ services:
     container_name: json-rpc-gateway
     depends_on:
       - order-service
+      - payment-service
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:5000
@@ -23,4 +24,16 @@ services:
       ASPNETCORE_URLS: http://+:5001
     ports:
       - "5001:5001"
+    restart: unless-stopped
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: test/PaymentService/PaymentService/Dockerfile
+    container_name: payment-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5002
+    ports:
+      - "5002:5002"
     restart: unless-stopped

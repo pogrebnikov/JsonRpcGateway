@@ -15,6 +15,7 @@ builder.Services.AddSingleton<JsonRpcDispatcher>();
 
 var app = builder.Build();
 var dispatcher = app.Services.GetRequiredService<JsonRpcDispatcher>();
+
 app.MapPost("/", async (HttpContext context, CancellationToken ct) =>
 {
     try
