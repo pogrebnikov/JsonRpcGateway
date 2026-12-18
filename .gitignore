@@ -1,11 +1,5 @@
-src/.idea/
-src/JsonRpcGateway/bin/
-src/JsonRpcGateway/obj/
-test/OrderService/.idea/
-test/OrderService/.vs/
-test/OrderService/OrderService/bin/
-test/OrderService/OrderService/obj/
+**/.vs/
+**/.idea/
+**/bin/
+**/obj/
 *.DotSettings.user
-test/IntegrationTests/.idea/
-test/IntegrationTests/IntegrationTests/bin/
-test/IntegrationTests/IntegrationTests/obj/
