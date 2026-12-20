@@ -18,4 +18,11 @@ public sealed class InMemoryOrderRepository : IOrderRepository
     {
         return _orders.Values.OrderByDescending(x => x.CreatedAtUtc).ToArray();
     }
+
+    public int Clear()
+    {
+        var removedCount = _orders.Count;
+        _orders.Clear();
+        return removedCount;
+    }
 }

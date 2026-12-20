@@ -46,6 +46,18 @@ Returns all payments, newest first.
 }
 ```
 
+### `Payment.Clear`
+
+Removes all payments from the in-memory repository. Returns the number of removed payments.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "Payment.Clear",
+  "id": 3
+}
+```
+
 ## In-memory test data
 
 Two sample payments are seeded at startup:

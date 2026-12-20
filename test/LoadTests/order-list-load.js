@@ -53,9 +53,23 @@ function parseSuccessfulResult(response, expectedId, operation) {
   return rpcResponse.result;
 }
 
+function clearOrders(runId) {
+  const requestId = `${runId}-clear-orders`;
+  const response = http.post(
+    RPC_URL,
+    JSON.stringify({ jsonrpc: '2.0', method: 'Order.Clear', id: requestId }),
+    { ...JSON_HEADERS, tags: { name: 'Order.Clear (setup)' } },
+  );
+  const result = parseSuccessfulResult(response, requestId, 'Order.Clear');
+  if (!Number.isInteger(result) || result < 0) {
+    throw new Error(`Order.Clear returned an invalid removed count: ${result}`);
+  }
+}
+
 // k6 runs setup once before starting any virtual users.
 export function setup() {
   const runId = `k6-${Date.now()}`;
+  clearOrders(runId);
   const createdOrderIds = [];
 
   for (let index = 1; index <= 10; index += 1) {

@@ -88,6 +88,7 @@ public sealed class JsonRpcDispatcher(PaymentMethods methods)
         {
             "Payment.Create" => methods.Create(ReadParams<CreatePaymentParams>(request)),
             "Payment.List" => methods.List(),
+            "Payment.Clear" => methods.Clear(),
             _ => throw new KeyNotFoundException()
         };
     }

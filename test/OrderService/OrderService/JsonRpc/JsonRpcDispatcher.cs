@@ -80,6 +80,7 @@ public sealed class JsonRpcDispatcher(OrderMethods methods)
         {
             "Order.Create" => methods.Create(ReadParams<CreateOrderParams>(request)),
             "Order.List" => methods.List(),
+            "Order.Clear" => methods.Clear(),
             _ => throw new KeyNotFoundException()
         };
     }

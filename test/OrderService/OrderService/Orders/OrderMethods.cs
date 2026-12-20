@@ -35,6 +35,11 @@ public sealed class OrderMethods(IOrderRepository repository)
     {
         return repository.List();
     }
+
+    public int Clear()
+    {
+        return repository.Clear();
+    }
 }
 
 public sealed class CreateOrderParams

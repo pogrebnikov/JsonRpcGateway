@@ -78,10 +78,23 @@ function isSuccessfulListResponse(rpcResponse, expectedId) {
   );
 }
 
-// k6 completes setup() before starting any virtual users. Seed orders first so
-// each payment can reference the ID returned by Order.Create.
+function clearRepository(method, requestId) {
+  const result = parseSuccessfulResult(
+    postRpc({ jsonrpc: '2.0', method, id: requestId }, `${method} (setup)`),
+    requestId,
+    method,
+  );
+  if (!Number.isInteger(result) || result < 0) {
+    throw new Error(`${method} returned an invalid removed count: ${result}`);
+  }
+}
+
+// k6 completes setup() before starting virtual users. Clear both in-memory
+// repositories first, then seed orders so payments can reference their IDs.
 export function setup() {
   const runId = `k6-batch-${Date.now()}`;
+  clearRepository('Order.Clear', `${runId}-order-clear`);
+  clearRepository('Payment.Clear', `${runId}-payment-clear`);
   const createdOrderIds = [];
   const createdPaymentIds = [];
 

@@ -30,6 +30,11 @@ public sealed class PaymentMethods(IPaymentRepository repository)
     {
         return repository.List();
     }
+
+    public int Clear()
+    {
+        return repository.Clear();
+    }
 }
 
 public sealed class CreatePaymentParams
