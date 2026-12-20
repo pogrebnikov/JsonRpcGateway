@@ -49,6 +49,18 @@ Returns all orders, newest first.
 }
 ```
 
+### `Order.Clear`
+
+Removes all orders from the in-memory repository. Returns the number of removed orders.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "Order.Clear",
+  "id": 3
+}
+```
+
 ## Error handling
 
 Implements the standard JSON-RPC error codes for parse error (`-32700`), invalid request (`-32600`), method not found (`-32601`), invalid params (`-32602`) and internal error (`-32603`). Requests without an `id` are treated as notifications and receive no JSON-RPC response. Batch requests are supported.

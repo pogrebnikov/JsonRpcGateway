@@ -18,4 +18,11 @@ public sealed class InMemoryPaymentRepository : IPaymentRepository
     {
         return [.. _payments.Values.OrderByDescending(x => x.CreatedAtUtc)];
     }
+
+    public int Clear()
+    {
+        var removedCount = _payments.Count;
+        _payments.Clear();
+        return removedCount;
+    }
 }
