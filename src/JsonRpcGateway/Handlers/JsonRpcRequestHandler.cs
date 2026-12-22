@@ -131,9 +131,7 @@ public static class JsonRpcRequestHandler
             if (string.IsNullOrWhiteSpace(responseBody))
                 return CreateError(id, -32603, "Empty response from destination");
 
-            // Pass the destination's JSON-RPC response through without changing its result/error.
-            using var responseDocument = JsonDocument.Parse(responseBody);
-            return responseDocument.RootElement.GetRawText();
+            return responseBody;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
