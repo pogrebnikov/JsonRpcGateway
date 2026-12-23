@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using JsonRpcGateway.Configuration;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace JsonRpcGateway.Handlers;
 
@@ -11,6 +12,28 @@ public static class JsonRpcRequestHandler
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    // Headers that describe the incoming connection or body and must not be
+    // copied verbatim to a different request. Content-Type is handled separately.
+    private static readonly HashSet<string> ExcludedRequestHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        HeaderNames.Host,
+        HeaderNames.Connection,
+        HeaderNames.ContentLength,
+        HeaderNames.ContentType,
+        HeaderNames.ContentEncoding,
+        HeaderNames.ContentRange,
+        HeaderNames.ContentMD5,
+        HeaderNames.Expect,
+        HeaderNames.KeepAlive,
+        "Proxy-Connection",
+        HeaderNames.ProxyAuthenticate,
+        HeaderNames.ProxyAuthorization,
+        "TE",
+        HeaderNames.Trailer,
+        HeaderNames.TransferEncoding,
+        HeaderNames.Upgrade
     };
 
     public static async Task HandleAsync(
@@ -45,7 +68,8 @@ public static class JsonRpcRequestHandler
                 return;
             }
 
-            var response = await ProcessRequestAsync(root, httpClientFactory, gatewayOptions.Value, cancellationToken);
+            var response = await ProcessRequestAsync(
+                root, context.Request.Headers, httpClientFactory, gatewayOptions.Value, cancellationToken);
             if (response is null)
             {
                 context.Response.StatusCode = StatusCodes.Status204NoContent;
@@ -70,7 +94,8 @@ public static class JsonRpcRequestHandler
         }
 
         var tasks = batch.EnumerateArray()
-            .Select(item => ProcessRequestAsync(item, httpClientFactory, configuration, cancellationToken));
+            .Select(item => ProcessRequestAsync(
+                item, context.Request.Headers, httpClientFactory, configuration, cancellationToken));
         var responses = (await Task.WhenAll(tasks)).Where(response => response is not null).ToArray();
 
         if (responses.Length == 0)
@@ -85,6 +110,7 @@ public static class JsonRpcRequestHandler
 
     private static async Task<string?> ProcessRequestAsync(
         JsonElement request,
+        IHeaderDictionary requestHeaders,
         IHttpClientFactory httpClientFactory,
         GatewayConfiguration configuration,
         CancellationToken cancellationToken)
@@ -116,10 +142,12 @@ public static class JsonRpcRequestHandler
         try
         {
             using var client = httpClientFactory.CreateClient(nameof(JsonRpcRequestHandler));
+            var content = new StringContent(request.GetRawText(), Encoding.UTF8, "application/json");
             using var message = new HttpRequestMessage(HttpMethod.Post, destination.Url)
             {
-                Content = new StringContent(request.GetRawText(), Encoding.UTF8, "application/json")
+                Content = content
             };
+            CopyRequestHeaders(requestHeaders, message);
             using var response =
                 await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -140,6 +168,46 @@ public static class JsonRpcRequestHandler
         catch (Exception)
         {
             return hasId ? CreateError(id, -32603, "Internal error") : null;
+        }
+    }
+
+    private static void CopyRequestHeaders(IHeaderDictionary requestHeaders, HttpRequestMessage destinationRequest)
+    {
+        var content = destinationRequest.Content!;
+        var headersToSkip = new HashSet<string>(ExcludedRequestHeaders, StringComparer.OrdinalIgnoreCase);
+
+        // RFC 9110: headers nominated by the Connection header are hop-by-hop
+        // as well and must not be forwarded.
+        foreach (var connectionValue in requestHeaders.Connection)
+        {
+            if (connectionValue is null)
+                continue;
+
+            foreach (var token in connectionValue.Split(','))
+            {
+                var name = token.Trim();
+                if (name.Length > 0)
+                    headersToSkip.Add(name);
+            }
+        }
+
+        foreach (var header in requestHeaders)
+        {
+            if (headersToSkip.Contains(header.Key) || header.Value.Count == 0)
+                continue;
+
+            var values = header.Value.ToArray();
+            if (!destinationRequest.Headers.TryAddWithoutValidation(header.Key, values))
+                content.Headers.TryAddWithoutValidation(header.Key, values);
+        }
+
+        // Preserve the media type supplied by the caller (the gateway already
+        // validated that it is a JSON media type).
+        if (requestHeaders.TryGetValue(HeaderNames.ContentType, out var contentType) &&
+            contentType.Count > 0)
+        {
+            content.Headers.Remove(HeaderNames.ContentType);
+            content.Headers.TryAddWithoutValidation(HeaderNames.ContentType, contentType.ToArray());
         }
     }
 

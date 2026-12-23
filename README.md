@@ -6,21 +6,6 @@ JsonRpcGateway is an ASP.NET Core Minimal API project targeting **.NET 11**. The
 
 This README distinguishes the current behavior from the intended direction so that the documentation does not imply that planned functionality is already available.
 
-## Repository layout
-
-```text
-JsonRpcGateway/
-├── README.md
-└── src/
-    ├── JsonRpcGateway.slnx
-    └── JsonRpcGateway/
-        ├── JsonRpcGateway.csproj
-        ├── Program.cs
-        └── appsettings.json
-```
-
-Build output and IDE-generated files are omitted from this overview.
-
 ## Technology
 
 | Area | Current project setting |
@@ -28,7 +13,6 @@ Build output and IDE-generated files are omitted from this overview.
 | Language | C# |
 | Web framework | ASP.NET Core Minimal API |
 | Target framework | `net11.0` |
-| Configuration file | `appsettings.json` |
 | HTTP server | Kestrel |
 
 Use a .NET SDK that supports the `net11.0` target framework.
@@ -71,7 +55,7 @@ GET /{*slug}
 It responds with:
 
 ```text
-test
+It works!
 ```
 
 For example, after starting the application:
@@ -79,8 +63,6 @@ For example, after starting the application:
 ```bash
 curl http://localhost:5000/anything
 ```
-
-This is only a placeholder endpoint. There is no `/rpc` endpoint yet, and a successful HTTP response does not indicate that JSON-RPC functionality is available.
 
 ## Configuration
 
