@@ -9,7 +9,7 @@ dotnet restore
 dotnet run --project src/OrderService
 ```
 
-The service listens on the URL printed by ASP.NET Core. Send JSON-RPC requests to `POST /rpc` with `Content-Type: application/json`.
+The service listens on the URL printed by ASP.NET Core. Send JSON-RPC requests to `POST /` with `Content-Type: application/json`.
 
 ## Methods
 
@@ -69,3 +69,40 @@ Implements the standard JSON-RPC error codes for parse error (`-32700`), invalid
 
 - The in-memory repository is registered as a singleton and is safe for concurrent access.
 - This is a demo/portfolio baseline, not a production-ready order system. It has no authentication, durable storage, idempotency, or observability configuration.
+
+### `RpcHistory.Get`
+
+Returns the requests captured by the history middleware. A request is captured when it is a `POST` request and contains the `history` header. For a batch request, `methods` contains each method name in the batch; for a single request, it contains one method name.
+
+Example request:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "RpcHistory.Get",
+  "id": 4
+}
+```
+
+Example result:
+
+```json
+[
+  { "index": 1, "methods": ["Order.Create", "Order.List"] },
+  { "index": 2, "methods": ["Order.List"] }
+]
+```
+
+### `RpcHistory.Clear`
+
+Deletes all captured history entries and resets the next history index to `1`. Returns the number of deleted entries.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "RpcHistory.Clear",
+  "id": 5
+}
+```
+
+To add a request to history, include the `history` header in the HTTP POST request, for example `-H "history: true"`. Requests without this header, and non-POST requests, are not tracked.

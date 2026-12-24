@@ -1,9 +1,10 @@
 using System.Text.Json;
 using OrderService.Orders;
+using OrderService.RpcHistory;
 
 namespace OrderService.JsonRpc;
 
-public sealed class JsonRpcDispatcher(OrderMethods methods)
+public sealed class JsonRpcDispatcher(OrderMethods methods, RpcHistoryMethods historyMethods)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -81,6 +82,8 @@ public sealed class JsonRpcDispatcher(OrderMethods methods)
             "Order.Create" => methods.Create(ReadParams<CreateOrderParams>(request)),
             "Order.List" => methods.List(),
             "Order.Clear" => methods.Clear(),
+            "RpcHistory.Get" => historyMethods.Get(),
+            "RpcHistory.Clear" => historyMethods.Clear(),
             _ => throw new KeyNotFoundException()
         };
     }

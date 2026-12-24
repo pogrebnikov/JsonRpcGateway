@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using OrderService.JsonRpc;
 using OrderService.Orders;
+using OrderService.RpcHistory;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -11,11 +12,14 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
 builder.Services.AddSingleton<OrderMethods>();
+builder.Services.AddSingleton<IRpcHistoryRepository, InMemoryRpcHistoryRepository>();
+builder.Services.AddSingleton<RpcHistoryMethods>();
 builder.Services.AddSingleton<JsonRpcDispatcher>();
 
 var app = builder.Build();
-var dispatcher = app.Services.GetRequiredService<JsonRpcDispatcher>();
+app.UseMiddleware<RpcHistoryMiddleware>();
 
+var dispatcher = app.Services.GetRequiredService<JsonRpcDispatcher>();
 app.MapPost("/", async (HttpContext context, CancellationToken ct) =>
 {
     try

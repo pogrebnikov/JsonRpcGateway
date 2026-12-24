@@ -140,6 +140,133 @@ public sealed class GatewayBatchIntegrationTests
     }
 
     [Test]
+    public async Task Post_BatchInSameEndpoint_TracksHistory()
+    {
+        using var client = CreateClient();
+
+        // Reset the service state so the order count is deterministic.
+        await PostSingleAsync(client, new { jsonrpc = "2.0", method = "Order.Clear", id = NewId("clear-orders") });
+        await PostSingleAsync(client, new { jsonrpc = "2.0", method = "RpcHistory.Clear", id = NewId("clear-history") });
+
+        var createId = NewId("create-order");
+        var listId = NewId("list-order");
+        var customerName = $"History integration test {Guid.NewGuid():N}";
+        var requests = new object[]
+        {
+            new
+            {
+                jsonrpc = "2.0",
+                method = "Order.Create",
+                @params = new
+                {
+                    customerName,
+                    items = new[] { new { productName = "Keyboard", quantity = 1, unitPrice = 49.90m } }
+                },
+                id = createId
+            },
+            new { jsonrpc = "2.0", method = "Order.List", id = listId }
+        };
+
+        using var batchRequest = new HttpRequestMessage(HttpMethod.Post, "rpc")
+        {
+            Content = JsonContent.Create(requests)
+        };
+        batchRequest.Headers.TryAddWithoutValidation("history", "true");
+
+        using var batchResponse = await client.SendAsync(batchRequest);
+        var batchBody = await batchResponse.Content.ReadAsStringAsync();
+        Assert.That(batchResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), batchBody);
+
+        using (var batchDocument = JsonDocument.Parse(batchBody))
+        {
+            var responses = GetResponsesById(batchDocument.RootElement, createId, listId);
+            AssertSuccess(responses[createId], createId);
+            AssertSuccess(responses[listId], listId);
+        }
+
+        using var listResponse = await PostSingleAsync(client,
+            new { jsonrpc = "2.0", method = "Order.List", id = NewId("list-orders") });
+        var listBody = await listResponse.Content.ReadAsStringAsync();
+        Assert.That(listResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), listBody);
+        using (var listDocument = JsonDocument.Parse(listBody))
+        {
+            var orders = listDocument.RootElement.GetProperty("result");
+            Assert.That(orders.ValueKind, Is.EqualTo(JsonValueKind.Array), listBody);
+            Assert.That(orders.GetArrayLength(), Is.EqualTo(1), listBody);
+            Assert.That(orders[0].GetProperty("customerName").GetString(), Is.EqualTo(customerName));
+        }
+
+        using var historyResponse = await PostSingleAsync(client,
+            new { jsonrpc = "2.0", method = "RpcHistory.Get", id = NewId("get-history") });
+        var historyBody = await historyResponse.Content.ReadAsStringAsync();
+        Assert.That(historyResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), historyBody);
+        using var historyDocument = JsonDocument.Parse(historyBody);
+        var history = historyDocument.RootElement.GetProperty("result");
+        Assert.That(history.ValueKind, Is.EqualTo(JsonValueKind.Array), historyBody);
+        Assert.That(history.GetArrayLength(), Is.EqualTo(1), historyBody);
+        Assert.That(history[0].GetString(), Is.EqualTo("Order.Create,Order.List"));
+    }
+
+    [Test]
+    public async Task Post_BatchWithMixedDestinations_SendsOneBatchPerDestination()
+    {
+        using var client = CreateClient();
+
+        await PostSingleAsync(client, new { jsonrpc = "2.0", method = "Order.Clear", id = NewId("clear-orders") });
+        await PostSingleAsync(client, new { jsonrpc = "2.0", method = "RpcHistory.Clear", id = NewId("clear-history") });
+
+        var createId = NewId("create-order");
+        var paymentId = NewId("list-payments");
+        var listId = NewId("list-orders");
+        var requests = new object[]
+        {
+            new
+            {
+                jsonrpc = "2.0",
+                method = "Order.Create",
+                @params = new
+                {
+                    customerName = $"Mixed destination test {Guid.NewGuid():N}",
+                    items = new[] { new { productName = "Mouse", quantity = 1, unitPrice = 19.99m } }
+                },
+                id = createId
+            },
+            new { jsonrpc = "2.0", method = "Payment.List", id = paymentId },
+            new { jsonrpc = "2.0", method = "Order.List", id = listId }
+        };
+
+        using var batchRequest = new HttpRequestMessage(HttpMethod.Post, "rpc")
+        {
+            Content = JsonContent.Create(requests)
+        };
+        batchRequest.Headers.TryAddWithoutValidation("history", "true");
+
+        using var batchResponse = await client.SendAsync(batchRequest);
+        var batchBody = await batchResponse.Content.ReadAsStringAsync();
+        Assert.That(batchResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), batchBody);
+
+        using (var batchDocument = JsonDocument.Parse(batchBody))
+        {
+            var responses = GetResponsesById(batchDocument.RootElement, createId, paymentId, listId);
+            AssertSuccess(responses[createId], createId);
+            AssertSuccess(responses[paymentId], paymentId);
+            AssertSuccess(responses[listId], listId);
+        }
+
+        // OrderService sees both Order methods in a single batch request, while
+        // the Payment request is sent separately to its own destination.
+        using var historyResponse = await PostSingleAsync(client,
+            new { jsonrpc = "2.0", method = "RpcHistory.Get", id = NewId("get-history") });
+        var historyBody = await historyResponse.Content.ReadAsStringAsync();
+        Assert.That(historyResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK), historyBody);
+        using var historyDocument = JsonDocument.Parse(historyBody);
+        var history = historyDocument.RootElement.GetProperty("result");
+        Assert.That(history.ValueKind, Is.EqualTo(JsonValueKind.Array), historyBody);
+        Assert.That(history.GetArrayLength(), Is.EqualTo(1), historyBody);
+        Assert.That(history[0].GetString(), Is.EqualTo("Order.Create,Order.List"));
+    }
+
+    [Test]
     public async Task Post_BatchContainingInvalidRequest_ReturnsInvalidRequestAndOtherRequestSucceeds()
     {
         using var client = CreateClient();
@@ -165,6 +292,11 @@ public sealed class GatewayBatchIntegrationTests
     private static HttpClient CreateClient()
     {
         return new HttpClient { BaseAddress = GatewayBaseAddress };
+    }
+
+    private static Task<HttpResponseMessage> PostSingleAsync(HttpClient client, object request)
+    {
+        return client.PostAsJsonAsync("rpc", request);
     }
 
     private static Task<HttpResponseMessage> PostBatchAsync(HttpClient client, object[] requests)
